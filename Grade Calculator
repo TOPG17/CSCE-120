@@ -1,0 +1,190 @@
+#include <iostream>
+#include <string>
+#include <sstream>
+#include <limits>
+
+// ONLY MAKE CHANGES WHERE THERE IS A TODO(student)
+
+using std::cin, std::cout, std::endl;
+using std::string, std::getline;
+
+void print_instructions();
+void print_results(double exam_average,
+                   double hw_average,
+                   double lw_average,
+                   double reading,
+                   double engagement,
+                   double weighted_total,
+                   char final_letter_grade);
+void get_category_and_score(const string& line,
+                            string* category,
+                            double* score);
+
+int main() {
+    print_instructions();
+
+    // ======================================
+    // TODO(student): declare and initialize variables
+    // ======================================
+    double hw_sum = 0;
+    int hw_count = 0;
+
+    int lw_completed = 0;
+    int lw_total = 0;
+
+    double midterm_scores[10];
+    int midterm_count = 0;
+    double final_exam_score = 0;
+    bool final_exam_present = false;
+
+    int reading_completed = 0;
+    int reading_total = 0;
+
+    int engagement_completed = 0;
+    int engagement_total = 0;
+
+    string line;
+    getline(cin, line);
+    while (!line.empty()) {
+        string category;
+        double score;
+        get_category_and_score(line, &category, &score);
+
+        // ======================================
+        // TODO(student): process input by category
+        // ======================================
+        if (category == "exam") {
+            if (midterm_count < 10) midterm_scores[midterm_count++] = score;
+        } else if (category == "final-exam") {
+            final_exam_score = score;
+            final_exam_present = true;
+        } else if (category == "hw") {
+            hw_sum += score;
+            hw_count++;
+        } else if (category == "lw") {
+            lw_total++;
+            if (score >= 50) lw_completed++;
+        } else if (category == "reading") {
+            reading_total++;
+            if (score > 0) reading_completed++;
+        } else if (category == "engagement") {
+            engagement_total++;
+            if (score > 0) engagement_completed++;
+        } else {
+            cout << "ignored invalid input" << endl;
+        }
+
+        getline(cin, line);
+    }
+
+    // ======================================
+    // TODO(student): compute component averages
+    // ======================================
+    double hw_average = (hw_count > 0) ? (hw_sum / hw_count) : 0.0;
+    if (hw_average > 100.0) hw_average = 100.0;
+
+    double lw_average = (lw_total > 0) ? (100.0 * lw_completed / lw_total) : 0.0;
+
+    double midterm_avg = 0.0;
+    if (midterm_count == 1) {
+        midterm_avg = midterm_scores[0];
+    } else if (midterm_count >= 2) {
+        // find top 2 midterm scores
+        double highest = midterm_scores[0];
+        double second_highest = midterm_scores[1];
+        if (second_highest > highest) {
+            double temp = highest;
+            highest = second_highest;
+            second_highest = temp;
+        }
+        for (int i = 2; i < midterm_count; i++) {
+            if (midterm_scores[i] > highest) {
+                second_highest = highest;
+                highest = midterm_scores[i];
+            } else if (midterm_scores[i] > second_highest) {
+                second_highest = midterm_scores[i];
+            }
+        }
+        midterm_avg = (highest + second_highest) / 2.0;
+    }
+
+    if (!final_exam_present) final_exam_score = 0.0;
+
+    // ✅ Exams: Midterms 36%, Final 24%, normalized to 100
+    double exam_average = 0.0;
+    if (midterm_count > 0 || final_exam_present) {
+        exam_average = (midterm_avg * 0.36 + final_exam_score * 0.24);
+    }
+
+    double reading = (reading_total > 0) ? (100.0 * reading_completed / reading_total) : 0.0;
+    if (reading + 15.0 > 100.0) reading = 100.0; else reading += 15.0;
+
+    double engagement = (engagement_total > 0) ? (100.0 * engagement_completed / engagement_total) : 0.0;
+    if (engagement + 15.0 > 100.0) engagement = 100.0; else engagement += 15.0;
+
+    // ======================================
+    // TODO(student): compute weighted total
+    // ======================================
+    double weighted_total =
+        (hw_average * 0.20) +
+        (lw_average * 0.10) +
+        (exam_average) +
+        (reading * 0.05) +
+        (engagement * 0.05);
+
+    // ======================================
+    // TODO(student): compute final letter grade
+    // ======================================
+    char final_letter_grade;
+    if (weighted_total >= 90) final_letter_grade = 'A';
+    else if (weighted_total >= 80) final_letter_grade = 'B';
+    else if (weighted_total >= 70) final_letter_grade = 'C';
+    else if (weighted_total >= 60) final_letter_grade = 'D';
+    else final_letter_grade = 'F';
+
+    print_results(
+        exam_average, hw_average, lw_average, reading, engagement,
+        weighted_total, final_letter_grade);
+}
+
+// Provided functions
+void print_instructions() {
+    cout << "enter grades as <category> <score>" << endl;
+    cout << "  <category> := exam | final-exam | hw | lw | reading | engagement" << endl;
+    cout << "     <score> := numeric value" << endl;
+    cout << "enter an empty line to end input" << endl;
+}
+
+void get_category_and_score(
+    const string& line,
+    string* category,
+    double* score) {
+    std::istringstream sin(line);
+    sin >> *category;
+    sin >> *score;
+
+    if (sin.fail()) {
+        sin.clear();
+        sin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        *category = "ignore";
+    }
+}
+
+void print_results(
+    double exam_average,
+    double hw_average,
+    double lw_average,
+    double reading,
+    double engagement,
+    double weighted_total,
+    char final_letter_grade) {
+    cout << "summary:" << endl;
+    cout << "        exam average: " << exam_average << endl;
+    cout << "          hw average: " << hw_average << endl;
+    cout << "          lw average: " << lw_average << endl;
+    cout << "     reading average: " << reading << endl;
+    cout << "  engagement average: " << engagement << endl;
+    cout << "  -------------------" << endl;
+    cout << "      weighted total: " << weighted_total << endl;
+    cout << "  final letter grade: " << final_letter_grade << endl;
+}
